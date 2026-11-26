@@ -69,7 +69,7 @@ def build_from_env() -> FastAPI:
     token = os.environ.get("PROVISIONER_TOKEN", "").strip()
     if not token:
         raise SystemExit("PROVISIONER_TOKEN is required")
-    core_token = os.environ.get("CORE_TOKEN", "").strip()
+    core_token = (os.environ.get("CORE_TOKEN") or os.environ.get("CORE_TOKEN_FALLBACK") or "").strip()
     if not core_token:
         raise SystemExit("CORE_TOKEN is required (connectors register with it)")
     kube = KubeClient(insecure=os.environ.get("KUBE_INSECURE") == "1",
