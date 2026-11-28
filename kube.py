@@ -34,13 +34,20 @@ class KubeClient:
             os.environ.get("KUBERNETES_SERVICE_HOST", "kubernetes.default.svc"),
             os.environ.get("KUBERNETES_SERVICE_PORT", "443"))
         self.host = h.rstrip("/")
-        self.token = token if token is not None else (SA_DIR / "token").read_text().strip()
+        # Projected service account tokens expire after an hour and the kubelet rewrites the
+        # file before that, so a file token is read again on every call (a cached one went stale
+        # an hour after the pod started: every request then failed with 401).
+        self._token = token
         self.namespace = namespace or (SA_DIR / "namespace").read_text().strip()
         if insecure:
             self.ctx = ssl._create_unverified_context()
         else:
             self.ctx = ssl.create_default_context(
                 cafile=ca_file or str(SA_DIR / "ca.crt"))
+
+    @property
+    def token(self) -> str:
+        return self._token if self._token is not None else (SA_DIR / "token").read_text().strip()
 
     def _url(self, kind: str, name: str | None = None, query: dict | None = None) -> str:
         base, plural = _PATHS[kind]
